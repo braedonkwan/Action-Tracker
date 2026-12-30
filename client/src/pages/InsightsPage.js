@@ -6,12 +6,14 @@ import { addDays, differenceInCalendarDays, format } from 'date-fns';
 import ActionBars from '../components/charts/ActionBars';
 import ColumnChart from '../components/charts/ColumnChart';
 import Heatmap from '../components/charts/Heatmap';
+import StackedChart from '../components/charts/StackedChart';
 import StatTile from '../components/StatTile';
 import { useData } from '../context/DataContext';
+import useCategoryColor from '../hooks/useCategoryColor';
 import useNow from '../hooks/useNow';
 import { getLocalData, setLocalData } from '../utils/indexedDBUtil';
 import {
-  RANGE_PRESETS, buildSeries, categoryOf, countByAction, countByDay, countByHour, countByWeekday, formatElapsed, latestLog, logsBetween, parseDayKey, resolveRange,
+  RANGE_PRESETS, buildSeries, categoryOf, categorySlots, countByAction, countByDay, countByHour, countByWeekday, formatElapsed, latestLog, logsBetween, parseDayKey, resolveRange,
 } from '../utils/stats';
 
 const FILTERS_KEY = 'visualizeFilters';
@@ -31,6 +33,8 @@ function restoreFilters(saved) {
     endDate,
   };
 }
+
+const MAX_COLORS = 8;
 
 const UNIT = {
   day: { title: 'Per day', tick: 'MMM d', full: (d) => format(d, 'EEEE, MMM d, yyyy') },
@@ -59,6 +63,7 @@ function changeText(current, previous, days) {
 export default function InsightsPage() {
   const { actions, logs } = useData();
   const now = useNow();
+  const colorOf = useCategoryColor();
   const wide = useMediaQuery((theme) => theme.breakpoints.up('md'));
   const [filters, setFilters] = useState(null);
   const [asTable, setAsTable] = useState(false);
@@ -89,6 +94,13 @@ export default function InsightsPage() {
     const { start, end } = resolveRange(filters, matching, now);
     const inRange = logsBetween(matching, start, end);
     const days = Math.max(1, differenceInCalendarDays(end, start));
+    const byId = new Map(actions.map((a) => [a.id, a]));
+    const slots = categorySlots(actions);
+    const groupOf = (log) => {
+      const category = categoryOf(byId.get(log.actionId));
+      return slots.get(category) < MAX_COLORS ? category : 'Other categories';
+    };
+    const present = new Set(inRange.map(groupOf));
     const isPreset = !['all', 'custom'].includes(filters.range);
     return {
       selected,
@@ -98,7 +110,8 @@ export default function InsightsPage() {
       previous: isPreset ? logsBetween(matching, addDays(start, -days), start).length : null,
       activeDays: countByDay(inRange).size,
       last: latestLog(inRange),
-      series: buildSeries(inRange, start, end),
+      series: buildSeries(inRange, start, end, groupOf),
+      groups: [...[...slots.keys()].slice(0, MAX_COLORS), 'Other categories'].filter((name) => present.has(name)),
       byAction: countByAction(inRange, shownActions),
       byWeekday: countByWeekday(inRange),
       byHour: countByHour(inRange),
@@ -119,6 +132,7 @@ export default function InsightsPage() {
   }
 
   const { inRange, series, days, last } = view;
+  const groups = view.groups.map((name) => ({ name, color: colorOf(name) }));
   const unit = UNIT[series.unit];
   const average = inRange.length / days;
 
@@ -183,22 +197,24 @@ export default function InsightsPage() {
           {asTable ? (
             <TableContainer sx={{ maxHeight: 280 }}>
               <Table size="small" stickyHeader>
-                <TableHead><TableRow><TableCell>Date</TableCell><TableCell align="right">Logged</TableCell></TableRow></TableHead>
+                <TableHead><TableRow><TableCell>Date</TableCell><TableCell align="right">Logged</TableCell>{groups.length > 1 && groups.map(({ name }) => <TableCell key={name} align="right">{name}</TableCell>)}</TableRow></TableHead>
                 <TableBody>
                   {[...series.data].reverse().map((row) => (
                     <TableRow key={row.date}>
                       <TableCell>{unit.full(parseDayKey(row.date))}</TableCell>
                       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{row.count}</TableCell>
+                      {groups.length > 1 && groups.map(({ name }) => (
+                        <TableCell key={name} align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{row.groups[name] || 0}</TableCell>
+                      ))}
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </TableContainer>
           ) : (
-            <ColumnChart
+            <StackedChart
               data={series.data}
-              xKey="date"
-              height={280}
+              groups={groups}
               tickFormatter={(key) => format(parseDayKey(key), unit.tick)}
               title={(row) => unit.full(parseDayKey(row.date))}
               label={`${unit.title}: ${inRange.length} logged in total`}
@@ -211,13 +227,13 @@ export default function InsightsPage() {
         </Panel>
 
         <Panel title="By action" sx={{ gridRow: { md: 'span 2' } }}>
-          {view.byAction.length ? <ActionBars rows={view.byAction} /> : <Typography color="text.secondary">Nothing logged in this range.</Typography>}
+          {view.byAction.length ? <ActionBars rows={view.byAction} colorOf={colorOf} /> : <Typography color="text.secondary">Nothing logged in this range.</Typography>}
         </Panel>
         <Panel title="By day of the week">
-          <ColumnChart data={view.byWeekday} xKey="label" height={180} interval={0} title={(row) => row.label} label="Entries by day of the week" />
+          <ColumnChart data={view.byWeekday} interval={0} label="Entries by day of the week" />
         </Panel>
         <Panel title="By time of day">
-          <ColumnChart data={view.byHour} xKey="label" height={180} interval={5} title={(row) => row.label} label="Entries by hour of the day" />
+          <ColumnChart data={view.byHour} interval={5} label="Entries by hour of the day" />
         </Panel>
       </Box>
     </>

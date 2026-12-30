@@ -5,13 +5,14 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
-import { addDays, format, startOfDay } from 'date-fns';
+import { addDays, startOfDay } from 'date-fns';
 import ActionCard from '../components/ActionCard';
 import ActionDialog from '../components/ActionDialog';
 import DeleteActionDialog from '../components/DeleteActionDialog';
 import LogDialog from '../components/LogDialog';
-import StatTile from '../components/StatTile';
+import SkyHero from '../components/SkyHero';
 import { useData } from '../context/DataContext';
+import useCategoryColor from '../hooks/useCategoryColor';
 import useNow from '../hooks/useNow';
 import { categoryOf, goalStatus, groupActionsByCategory, groupLogsByAction, logsBetween } from '../utils/stats';
 
@@ -20,6 +21,7 @@ const NO_LOGS = [];
 export default function TodayPage() {
   const { actions, logs, addLog, saveAction, deleteAction, notify } = useData();
   const now = useNow();
+  const colorOf = useCategoryColor();
   const [category, setCategory] = useState(null);
   const [actionDialog, setActionDialog] = useState({ open: false, action: null });
   const [logDialog, setLogDialog] = useState({ open: false, action: null });
@@ -61,13 +63,19 @@ export default function TodayPage() {
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2.5 }}>
-        <Box>
-          <Typography variant="h1">Today</Typography>
-          <Typography color="text.secondary">{format(now, 'EEEE, MMMM d')}</Typography>
-        </Box>
-        {actions.length > 0 && <Button variant="outlined" startIcon={<AddIcon />} onClick={openNew}>New action</Button>}
-      </Box>
+      <SkyHero
+        now={now}
+        progress={{ met: summary.met, total: summary.goals }}
+        stats={active.length > 0 ? [
+          { label: 'Logged today', value: summary.today },
+          { label: 'Last 7 days', value: summary.week },
+          {
+            label: 'Top streak',
+            value: summary.top ? `${summary.top.goal.streak} ${summary.top.goal.period}${summary.top.goal.streak === 1 ? '' : 's'}` : 'None yet',
+            detail: summary.top?.action.name,
+          },
+        ] : null}
+      />
 
       {actions.length === 0 && (
         <Card sx={{ p: { xs: 3, sm: 6 }, textAlign: 'center' }}>
@@ -79,47 +87,48 @@ export default function TodayPage() {
         </Card>
       )}
 
-      {active.length > 0 && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 3 }}>
-          <StatTile label="Logged today" value={summary.today} />
-          <StatTile label="Last 7 days" value={summary.week} />
-          <StatTile label="Goals on track" value={summary.goals ? `${summary.met} of ${summary.goals}` : 'None set'} />
-          <StatTile
-            label="Longest current streak"
-            value={summary.top ? `${summary.top.goal.streak} ${summary.top.goal.period}${summary.top.goal.streak === 1 ? '' : 's'}` : 'None yet'}
-            detail={summary.top?.action.name}
-          />
-        </Box>
-      )}
-
-      {groups.length > 1 && (
-        <Box role="group" aria-label="Filter by category" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2.5 }}>
-          {[null, ...groups.map((g) => g.category)].map((name) => {
-            const selected = name === (shown === groups ? null : category);
-            return (
-              <Chip
-                key={name ?? 'all'}
-                label={name ?? 'All'}
-                onClick={() => setCategory(name)}
-                aria-pressed={selected}
-                color={selected ? 'primary' : 'default'}
-                variant={selected ? 'filled' : 'outlined'}
-              />
-            );
-          })}
+      {actions.length > 0 && (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 2.5 }}>
+          <Box role="group" aria-label="Filter by category" sx={{ display: 'flex', flexWrap: { sm: 'wrap' }, gap: 1, minWidth: 0, overflowX: { xs: 'auto', sm: 'visible' }, scrollbarWidth: 'none', py: 0.5 }}>
+            {groups.length > 1 && [null, ...groups.map((g) => g.category)].map((name) => {
+              const selected = name === (shown === groups ? null : category);
+              return (
+                <Chip
+                  key={name ?? 'all'}
+                  label={name ?? 'All'}
+                  icon={name ? <Box component="span" sx={{ width: 10, height: 10, borderRadius: '50%', ml: '10px !important' }} style={{ backgroundColor: colorOf(name) }} /> : undefined}
+                  onClick={() => setCategory(name)}
+                  aria-pressed={selected}
+                  variant="outlined"
+                  sx={{ flexShrink: 0, bgcolor: selected ? 'action.selected' : 'background.paper', borderColor: selected ? 'text.primary' : 'divider' }}
+                />
+              );
+            })}
+          </Box>
+          <Button
+            variant="contained"
+            onClick={openNew}
+            aria-label="New action"
+            sx={{ flexShrink: 0, minWidth: 44, height: 44, px: { xs: 0, sm: 2 }, gap: 1 }}
+          >
+            <AddIcon />
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>New action</Box>
+          </Button>
         </Box>
       )}
 
       {shown.map((group) => (
         <Box component="section" key={group.category} aria-label={group.category} sx={{ mb: 3 }}>
-          <Typography variant="h3" component="h2" color="text.secondary" sx={{ mb: 1 }}>{group.category}</Typography>
+          <Typography variant="h2" sx={{ mb: 1.25 }}>{group.category}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 310px), 1fr))', gap: 1.5 }}>
-            {group.actions.map((action) => (
+            {group.actions.map((action, index) => (
               <ActionCard
                 key={action.id}
                 action={action}
                 logs={logsByAction.get(action.id) || NO_LOGS}
                 now={now}
+                color={colorOf(group.category)}
+                index={index}
                 onLog={addLog}
                 onLogDetails={(a) => setLogDialog({ open: true, action: a })}
                 onEdit={(a) => setActionDialog({ open: true, action: a })}

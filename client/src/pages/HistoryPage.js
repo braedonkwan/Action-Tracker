@@ -5,8 +5,11 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import { format, isToday, isYesterday } from 'date-fns';
+import ActionIcon from '../components/ActionIcon';
 import LogDialog from '../components/LogDialog';
 import { useData } from '../context/DataContext';
+import useCategoryColor from '../hooks/useCategoryColor';
+import { iconOf } from '../utils/icons';
 import { categoryOf, dayKey, parseDayKey } from '../utils/stats';
 
 const DAYS_PER_PAGE = 30;
@@ -20,6 +23,7 @@ function dayTitle(key) {
 
 export default function HistoryPage() {
   const { actions, logs, deleteLog } = useData();
+  const colorOf = useCategoryColor();
   const [search, setSearch] = useState('');
   const [month, setMonth] = useState('all'); // 'all', 'yyyy' or 'yyyy-MM'
   const [visibleDays, setVisibleDays] = useState(DAYS_PER_PAGE);
@@ -125,7 +129,7 @@ export default function HistoryPage() {
 
       {days.slice(0, visibleDays).map(([key, list]) => (
         <Box component="section" key={key} sx={{ mb: 2.5 }}>
-          <Typography variant="h3" component="h2" color="text.secondary" sx={{ mb: 1 }}>{dayTitle(key)}</Typography>
+          <Typography variant="h3" component="h2" sx={{ mb: 1 }}>{dayTitle(key)}</Typography>
           <Card>
             <List disablePadding>
               {list.map(({ log, action, date, name, category }, index) => (
@@ -146,10 +150,12 @@ export default function HistoryPage() {
                       </Tooltip>
                     </>
                   )}
-                  sx={{ pr: 12 }}
+                  sx={{ pr: 12, gap: 1.5 }}
                 >
+                  <ActionIcon icon={iconOf(action)} color={colorOf(category)} />
                   <ListItemText
                     primary={name}
+                    primaryTypographyProps={{ fontWeight: 600 }}
                     secondary={(
                       <>
                         {[format(date, 'p'), category].filter(Boolean).join(' · ')}

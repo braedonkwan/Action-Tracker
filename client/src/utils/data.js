@@ -1,5 +1,6 @@
 // Validation, ids, and import/export for the user's data.
 import { format } from 'date-fns';
+import { ICON_NAMES } from './icons';
 import { categoryOf } from './stats';
 
 let lastId = 0;
@@ -27,6 +28,7 @@ export function normalizeAction(raw) {
     action.target = Number.isFinite(target) ? Math.max(min, target) : min;
     action.period = raw.period === 'week' ? 'week' : 'day';
   }
+  if (ICON_NAMES.includes(raw.icon)) action.icon = raw.icon;
   if (raw.archived === true) action.archived = true;
   return action;
 }

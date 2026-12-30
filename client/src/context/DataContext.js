@@ -145,7 +145,7 @@ export function DataProvider({ children }) {
             Undo
           </Button>
         )}
-        sx={{ bottom: { xs: 'calc(72px + env(safe-area-inset-bottom))', md: 24 } }}
+        sx={{ bottom: { xs: 'calc(96px + env(safe-area-inset-bottom))', md: 24 } }}
       >
         {notice?.severity ? <Alert severity={notice.severity} variant="filled">{notice.message}</Alert> : undefined}
       </Snackbar>

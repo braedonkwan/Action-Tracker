@@ -1,15 +1,24 @@
 {
   "files": {
-    "main.js": "/Action-Tracker/static/js/main.e3a84422.js",
-    "static/js/640.84a5b8bc.chunk.js": "/Action-Tracker/static/js/640.84a5b8bc.chunk.js",
-    "static/js/425.685570ff.chunk.js": "/Action-Tracker/static/js/425.685570ff.chunk.js",
+    "main.css": "/Action-Tracker/static/css/main.4bd92107.css",
+    "main.js": "/Action-Tracker/static/js/main.5c1fc0d1.js",
+    "static/js/829.87bfc90f.chunk.js": "/Action-Tracker/static/js/829.87bfc90f.chunk.js",
+    "static/js/425.94d4c9f0.chunk.js": "/Action-Tracker/static/js/425.94d4c9f0.chunk.js",
+    "static/media/gabarito-latin-wght-normal.woff2": "/Action-Tracker/static/media/gabarito-latin-wght-normal.b9273627ecdf0086568f.woff2",
     "service-worker.js": "/Action-Tracker/service-worker.js",
+    "static/media/figtree-latin-wght-normal.woff2": "/Action-Tracker/static/media/figtree-latin-wght-normal.1514d94d9b412bedcae6.woff2",
+    "static/media/gabarito-extra-wght-normal.woff2": "/Action-Tracker/static/media/gabarito-extra-wght-normal.9d600dd21188af988b54.woff2",
+    "static/media/gabarito-latin-ext-wght-normal.woff2": "/Action-Tracker/static/media/gabarito-latin-ext-wght-normal.2c937bc8065058f91414.woff2",
+    "static/media/figtree-latin-ext-wght-normal.woff2": "/Action-Tracker/static/media/figtree-latin-ext-wght-normal.e327b6e5e82af818700b.woff2",
+    "static/media/figtree-extra-wght-normal.woff2": "/Action-Tracker/static/media/figtree-extra-wght-normal.5b0d7e6ef40cb3b5bec9.woff2",
     "index.html": "/Action-Tracker/index.html",
-    "main.e3a84422.js.map": "/Action-Tracker/static/js/main.e3a84422.js.map",
-    "640.84a5b8bc.chunk.js.map": "/Action-Tracker/static/js/640.84a5b8bc.chunk.js.map",
-    "425.685570ff.chunk.js.map": "/Action-Tracker/static/js/425.685570ff.chunk.js.map"
+    "main.4bd92107.css.map": "/Action-Tracker/static/css/main.4bd92107.css.map",
+    "main.5c1fc0d1.js.map": "/Action-Tracker/static/js/main.5c1fc0d1.js.map",
+    "829.87bfc90f.chunk.js.map": "/Action-Tracker/static/js/829.87bfc90f.chunk.js.map",
+    "425.94d4c9f0.chunk.js.map": "/Action-Tracker/static/js/425.94d4c9f0.chunk.js.map"
   },
   "entrypoints": [
-    "static/js/main.e3a84422.js"
+    "static/css/main.4bd92107.css",
+    "static/js/main.5c1fc0d1.js"
   ]
 }

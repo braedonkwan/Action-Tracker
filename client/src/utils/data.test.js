@@ -24,13 +24,13 @@ test('newId never repeats in a burst', () => {
 test('goals are kept within sensible limits', () => {
   expect(normalizeAction({ id: 1, name: 'a', kind: 'build', target: 0 })).toMatchObject({ target: 1, period: 'day' });
   expect(normalizeAction({ id: 1, name: 'a', kind: 'break', target: -4, period: 'week' })).toMatchObject({ target: 0, period: 'week' });
-  expect(normalizeAction({ id: 1, name: 'a', kind: 'nope' })).not.toHaveProperty('kind');
+  expect(normalizeAction({ id: 1, name: 'a', kind: 'nope', icon: 'nope' })).toEqual({ id: 1, name: 'a', category: '' });
 });
 
 describe('backups', () => {
   test('round-trip', () => {
     const data = {
-      actions: [{ ...actions[0], kind: 'build', target: 2, period: 'week', archived: true }],
+      actions: [{ ...actions[0], kind: 'build', target: 2, period: 'week', icon: 'run', archived: true }],
       logs: [{ ...logs[0], note: 'Rainy, but "fun"' }],
     };
     expect(parseBackup(toBackup(data))).toEqual({ ...data, skipped: 0 });

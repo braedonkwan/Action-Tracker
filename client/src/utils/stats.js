@@ -9,6 +9,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
+import { iconOf } from './icons';
 
 // Everything here is pure and works in the user's local time zone.
 
@@ -40,6 +41,27 @@ export function groupActionsByCategory(actions) {
     category,
     actions: items.sort((a, b) => a.name.localeCompare(b.name)),
   }));
+}
+
+/** Each category's place in the colour order: first used, first served. */
+export function categorySlots(actions) {
+  return new Map([...new Set(actions.map(categoryOf))].map((category, slot) => [category, slot]));
+}
+
+/** dawn, day, dusk or night, for the sky on the Today screen. */
+export function skyAt(date) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 8) return 'dawn';
+  if (hour >= 8 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 20) return 'dusk';
+  return 'night';
+}
+
+export function greetingAt(date) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
 export function countByDay(logs) {
@@ -153,23 +175,30 @@ export function logsBetween(logs, start, end) {
   });
 }
 
-/** Totals over time with empty periods filled in, bucketed to stay readable. */
-export function buildSeries(logs, start, end) {
+/**
+ * Totals over time with empty periods filled in, bucketed to stay readable.
+ * Each row also has `groups`: its count split by `groupOf(log)`.
+ */
+export function buildSeries(logs, start, end, groupOf = () => 'all') {
   const days = differenceInCalendarDays(end, start);
   const unit = days <= 45 ? 'day' : days <= 200 ? 'week' : 'month';
   const floor = { day: startOfDay, week: startOfWeek, month: startOfMonth }[unit];
   const step = { day: addDays, week: addWeeks, month: addMonths }[unit];
 
-  const counts = new Map();
+  const buckets = new Map();
   logs.forEach((log) => {
     const key = dayKey(floor(new Date(log.timestamp)));
-    counts.set(key, (counts.get(key) || 0) + 1);
+    if (!buckets.has(key)) buckets.set(key, { count: 0, groups: {} });
+    const bucket = buckets.get(key);
+    const group = groupOf(log);
+    bucket.count += 1;
+    bucket.groups[group] = (bucket.groups[group] || 0) + 1;
   });
 
   const data = [];
   for (let cursor = floor(start); cursor < end; cursor = step(cursor, 1)) {
     const key = dayKey(cursor);
-    data.push({ date: key, count: counts.get(key) || 0 });
+    data.push({ date: key, ...(buckets.get(key) || { count: 0, groups: {} }) });
   }
   return { unit, data };
 }
@@ -197,6 +226,7 @@ export function countByAction(logs, actions) {
     .map((action) => ({
       id: action.id,
       name: action.name,
+      icon: iconOf(action),
       category: categoryOf(action),
       count: logs.filter((log) => log.actionId === action.id).length,
     }))

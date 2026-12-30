@@ -9,6 +9,8 @@ It works offline, can be installed on a phone or computer from the browser, and 
 ## What it does
 
 - **Today:** log an action in one tap, or add a time and a note. Every log and delete can be undone.
+- **A sky that follows your day:** the header changes from dawn to night, and its sun or moon fills in as you meet your goals.
+- **Colours and icons:** each category has its own colour, and each action gets a fitting icon that you can change.
 - **Goals and streaks:** do something at least a number of times per day or week, stay under a limit, or avoid it completely. Or just count it, with no goal.
 - **History:** search your entries, filter by month or year, edit them, and add ones you forgot.
 - **Insights:** totals over time, an activity calendar, and breakdowns by action, day of the week and time of day.

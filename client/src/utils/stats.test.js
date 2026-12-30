@@ -1,6 +1,7 @@
 import {
   buildHeatmap,
   buildSeries,
+  categorySlots,
   countByAction,
   countByHour,
   countByWeekday,
@@ -9,7 +10,9 @@ import {
   goalStatus,
   groupActionsByCategory,
   logsBetween,
+  greetingAt,
   resolveRange,
+  skyAt,
 } from './stats';
 
 const NOW = new Date(2026, 11, 30, 15, 0); // Wednesday
@@ -110,6 +113,22 @@ describe('buildSeries', () => {
   });
 });
 
+test('buildSeries splits each bucket by group', () => {
+  const { data } = buildSeries(logsOn(30, 30, 30), new Date(2026, 11, 30), new Date(2026, 11, 31), (log) => (log.id ? 'B' : 'A'));
+  expect(data).toEqual([{ date: '2026-12-30', count: 3, groups: { A: 1, B: 2 } }]);
+});
+
+test('categorySlots follows first use', () => {
+  const slots = categorySlots([{ category: 'Mind' }, { category: 'Health' }, { category: 'Mind' }, {}]);
+  expect([...slots]).toEqual([['Mind', 0], ['Health', 1], ['Uncategorized', 2]]);
+});
+
+test('sky and greeting follow the clock', () => {
+  const at24 = (hour) => new Date(2026, 11, 30, hour);
+  expect([4, 5, 8, 17, 20].map((h) => skyAt(at24(h)))).toEqual(['night', 'dawn', 'day', 'dusk', 'night']);
+  expect([4, 5, 12, 17].map((h) => greetingAt(at24(h)))).toEqual(['Good evening', 'Good morning', 'Good afternoon', 'Good evening']);
+});
+
 test('buildHeatmap ends with the current week and blanks the future', () => {
   const { columns, max } = buildHeatmap(logsOn(28, 28, 30), 4, NOW);
   expect(columns).toHaveLength(4);
@@ -121,7 +140,7 @@ test('buildHeatmap ends with the current week and blanks the future', () => {
 
 test('breakdowns', () => {
   const actions = [{ id: 1, name: 'Run', category: 'Health' }, { id: 2, name: 'Read' }];
-  expect(countByAction(logsOn(28, 29), actions)).toEqual([{ id: 1, name: 'Run', category: 'Health', count: 2 }]);
+  expect(countByAction(logsOn(28, 29), actions)).toEqual([{ id: 1, name: 'Run', icon: 'run', category: 'Health', count: 2 }]);
   expect(countByWeekday(logsOn(28, 30))[1]).toEqual({ label: 'Mon', count: 1 });
   expect(countByHour(logsOn(28))[9]).toEqual({ label: '9am', count: 1 });
   expect(groupActionsByCategory(actions).map((g) => g.category)).toEqual(['Health', 'Uncategorized']);
