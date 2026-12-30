@@ -1,115 +1,48 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
-import { Box, AppBar, Toolbar, Typography, Button } from '@mui/material';
-import ActionPage from './pages/ActionPage';
-import VisualizationPage from './pages/VisualizationPage';
-import { DataContext } from './context/DataContext';
-import { getLocalData, setLocalData } from './utils/indexedDBUtil';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { DataProvider } from './context/DataContext';
+import useThemeMode from './hooks/useThemeMode';
+import Layout from './components/Layout';
+import UpdatePrompt from './components/UpdatePrompt';
+import SettingsDialog from './components/SettingsDialog';
+import TodayPage from './pages/TodayPage';
+import HistoryPage from './pages/HistoryPage';
 
-const theme = createTheme({
-  palette: {
-    mode: 'light',
-    primary: { main: '#1976d2' },
-    secondary: { main: '#9c27b0' },
-    background: { default: '#f7f9fc', paper: '#ffffff' }
-  },
-  shape: { borderRadius: 12 },
-  components: {
-    MuiPaper: { styleOverrides: { root: { borderRadius: 12 } } },
-    MuiAppBar: { styleOverrides: { root: { borderRadius: 0 } } }
-  }
-});
+const InsightsPage = lazy(() => import('./pages/InsightsPage'));
 
-function App() {
-  const [actions, setActions] = useState([]);
-  const [logs, setLogs] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
+// The app is served from a sub-path on GitHub Pages.
+const basename = new URL(process.env.PUBLIC_URL || '/', window.location.origin).pathname.replace(/\/$/, '');
+
+export default function App() {
+  const { theme, mode, setMode } = useThemeMode();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      const storedActions = await getLocalData('actions');
-      const storedLogs = await getLocalData('logs');
-      const storedCategories = await getLocalData('categories');
-
-      setActions(storedActions || []);
-      setLogs(storedLogs || []);
-
-      let initialCategories = storedCategories;
-      if (!initialCategories || initialCategories.length === 0) {
-        const derived = Array.from(new Set((storedActions || []).map(a => a.category).filter(Boolean)));
-        initialCategories = derived; // do not seed defaults
-      }
-      setCategories(initialCategories);
-
-      setIsDataLoaded(true);
-    })();
+    // Ask the browser not to evict the user's history when storage runs low.
+    navigator.storage?.persist?.().catch(() => {});
   }, []);
-
-  useEffect(() => {
-    if (isDataLoaded) setLocalData('actions', actions);
-  }, [actions, isDataLoaded]);
-
-  useEffect(() => {
-    if (isDataLoaded) setLocalData('logs', logs);
-  }, [logs, isDataLoaded]);
-
-  useEffect(() => {
-    if (isDataLoaded) setLocalData('categories', categories);
-  }, [categories, isDataLoaded]);
-
-  // Prune categories that have no associated actions
-  useEffect(() => {
-    if (!isDataLoaded) return;
-    const setFromActions = Array.from(new Set(actions.map(a => a.category).filter(Boolean)));
-    const equal = setFromActions.length === categories.length && setFromActions.every(c => categories.includes(c));
-    if (!equal) {
-      setCategories(setFromActions);
-    }
-  }, [actions, categories, isDataLoaded]);
-
-  const value = useMemo(() => ({ actions, setActions, logs, setLogs, categories, setCategories }), [actions, logs, categories]);
-
-  // Derive basename from PUBLIC_URL so Links don't jump to domain root
-  const basename = (() => {
-    const pub = process.env.PUBLIC_URL;
-    if (!pub) return undefined;
-    try {
-      const url = new URL(pub, window.location.origin);
-      // Ensure no trailing slash for react-router basename
-      return url.pathname.replace(/\/$/, '');
-    } catch {
-      // Fallback: attempt to treat as path
-      return pub.replace(/https?:\/\/[^/]+/, '').replace(/\/$/, '');
-    }
-  })();
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Router basename={basename}>
-        <AppBar position="static">
-          <Toolbar>
-            <Typography variant="h6" sx={{ flexGrow: 1 }}>
-              Action Tracker
-            </Typography>
-            <Button color="inherit" component={Link} to="/">Actions</Button>
-            <Button color="inherit" component={Link} to="/visualize">Visualize</Button>
-          </Toolbar>
-        </AppBar>
-        <Box p={2}>
-          <DataContext.Provider value={value}>
-            <Routes>
-              <Route path="/" element={<ActionPage />} />
-              <Route path="/visualize" element={<VisualizationPage />} />
-            </Routes>
-          </DataContext.Provider>
-        </Box>
-      </Router>
+      <BrowserRouter basename={basename}>
+        <DataProvider>
+          <Layout onOpenSettings={() => setSettingsOpen(true)}>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/" element={<TodayPage />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/visualize" element={<InsightsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </Layout>
+          <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} mode={mode} setMode={setMode} />
+        </DataProvider>
+      </BrowserRouter>
+      <UpdatePrompt />
     </ThemeProvider>
   );
 }
-
-export default App;
